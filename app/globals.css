@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --night: #061b3a;
+  --gold: #d9b45b;
+  --cream: #f7f1df;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+body {
+  margin: 0;
+  background: var(--night);
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+::selection { color: #061b3a; background: #e8c66c; }
+
+.site-bg {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(35, 83, 135, .45), transparent 55%),
+    radial-gradient(ellipse at 100% 48%, rgba(14, 53, 78, .32), transparent 42%),
+    #061b3a;
+}
+.serif { font-family: Georgia, "Times New Roman", serif; }
+.gold-text {
+  color: transparent;
+  background: linear-gradient(110deg, #f8eab9 5%, #d9b45b 45%, #fff1bd 72%, #c4943b);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.hero-glow { text-shadow: 0 0 32px rgba(217,180,91,.3), 0 7px 40px rgba(0,0,0,.4); }
+.light-line { background: linear-gradient(90deg, transparent, rgba(217,180,91,.85), transparent); }
+.glass-card {
+  background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+  border: 1px solid rgba(226,194,121,.24);
+  box-shadow: 0 22px 65px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.07);
+  backdrop-filter: blur(14px);
+}
+.gold-button {
+  background: linear-gradient(115deg, #f0d384, #d9b45b 55%, #c89a42);
+  color: #081d39;
+  box-shadow: 0 9px 28px rgba(217,180,91,.2);
+  transition: transform .22s ease, box-shadow .22s ease, filter .22s ease;
+}
+.gold-button:hover { transform: translateY(-2px); box-shadow: 0 13px 34px rgba(217,180,91,.34); filter: brightness(1.05); }
+.outline-button { border: 1px solid rgba(233,209,148,.5); transition: background .2s ease, border .2s ease; }
+.outline-button:hover { background: rgba(233,209,148,.1); border-color: #e9d194; }
+.nav-link { color: #d8deea; transition: color .2s ease; }
+.nav-link:hover { color: #f0d384; }
+.snowflake {
+  position: absolute; top: -12vh; color: rgba(255,255,255,.75); pointer-events: none;
+  animation: snowfall linear infinite; text-shadow: 0 0 10px rgba(255,255,255,.5);
+}
+@keyframes snowfall { to { transform: translate3d(35px, 115vh, 0) rotate(320deg); } }
+@keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.16); } }
+@keyframes bulb { 0%,100% { opacity: .5; filter: drop-shadow(0 0 2px currentColor); } 50% { opacity: 1; filter: drop-shadow(0 0 8px currentColor); } }
+.twinkle { animation: twinkle 2.8s ease-in-out infinite; }
+.bulb { animation: bulb 1.8s ease-in-out infinite; }
+.food-image { background-image: url("/image/WhatsApp%20Image%202026-12-02%20at%2021.22.29.jpeg"); background-size: 310% auto; }
+.food-one { background-position: 0% 50%; }
+.food-two { background-position: 50% 50%; }
+.food-three { background-position: 100% 50%; }
+.modal-backdrop { background: rgba(1,10,24,.82); backdrop-filter: blur(9px); }
+.field {
+  width: 100%; background: rgba(4,21,45,.8); color: white; border: 1px solid rgba(216,194,139,.25);
+  border-radius: .75rem; padding: .8rem .9rem; outline: none; transition: border-color .2s ease, box-shadow .2s ease;
+}
+.field:focus { border-color: #d9b45b; box-shadow: 0 0 0 3px rgba(217,180,91,.12); }
+.field::placeholder { color: #8d9bb2; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

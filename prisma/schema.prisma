@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ORGANIZER
+  CHECK_IN
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  CANCELLED
+  FAILED
+}
+
+enum TicketStatus {
+  VALID
+  USED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  phone     String
+  email     String?
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  reference       String        @unique
+  accessTokenHash String
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  quantity        Int           @default(1)
+  totalAmount     Int
+  status          PaymentStatus @default(PENDING)
+  waveSessionId   String?       @unique
+  recipientsJson  String
+  tickets         Ticket[]
+  payment         Payment?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model TicketType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  price     Int
+  capacity  Int?
+  active    Boolean  @default(true)
+  tickets   Ticket[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  number        String       @unique
+  firstName     String
+  lastName      String
+  phone         String
+  price         Int
+  qrTokenHash   String       @unique
+  status        TicketStatus @default(VALID)
+  orderId       String
+  order         Order        @relation(fields: [orderId], references: [id])
+  ticketTypeId  String
+  ticketType    TicketType   @relation(fields: [ticketTypeId], references: [id])
+  usedAt        DateTime?
+  checkedInById String?
+  checkedInBy   Admin?       @relation("TicketCheckIn", fields: [checkedInById], references: [id])
+  createdAt     DateTime     @default(now())
+
+  @@index([phone])
+  @@index([status, ticketTypeId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @unique
+  order         Order         @relation(fields: [orderId], references: [id])
+  provider      String        @default("WAVE")
+  transactionId String?       @unique
+  amount        Int
+  status        PaymentStatus @default(PENDING)
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ADMIN)
+  ticketsUsed  Ticket[] @relation("TicketCheckIn")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model EventSettings {
+  id           String   @id @default("event")
+  title        String   @default("Noël des jeunes")
+  eventDate    DateTime @default("2026-12-26T20:00:00.000Z")
+  location     String   @default("Paroisse Saint Joseph Ouvrier de Sibassor")
+  description  String   @default("Une soirée de joie, de partage, de fraternité et de célébration de Noël.")
+  contactPhone String   @default("")
+  maxTickets   Int?
+  updatedAt    DateTime @updatedAt
+}
+
+model Counter {
+  id    String @id
+  value Int    @default(0)
+}
