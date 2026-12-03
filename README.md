@@ -58,8 +58,8 @@ Application de billetterie pour la Paroisse Saint Joseph Ouvrier de Sibassor (Ka
 ## Configuration Wave
 
 1. Le lien marchand utilisé est défini dans `lib/wave.ts` (`WAVE_MERCHANT_PAYMENT_URL`). Il redirige l’acheteur vers Wave après l’enregistrement de sa commande.
-2. Le site affiche le total calculé et la référence de commande. Si Wave demande le montant, l’acheteur doit saisir exactement le total affiché.
-3. Le lien marchand est fixe : il ne transmet ni le montant ni la référence à Wave et ne confirme pas le paiement automatiquement. Le client doit indiquer sa référence comme motif, ou envoyer sa capture avec la référence aux organisateurs. Après vérification du paiement, un administrateur ou organisateur valide la commande dans `/admin`; les billets sont alors émis.
+2. Le site affiche le total calculé et la référence de commande. Le lien Wave actuel inclut un montant fixe de 1 000 ; il ne s’adapte pas au total de la commande. Vérifier que ce montant correspond à celui demandé avant de valider le paiement.
+3. Le lien marchand ne transmet pas la référence à Wave et ne confirme pas le paiement automatiquement. Le client doit indiquer sa référence comme motif, ou envoyer sa capture avec la référence aux organisateurs. Après vérification du paiement, un administrateur ou organisateur valide la commande dans `/admin`; les billets sont alors émis.
 4. Le parcours de vérification des anciennes sessions Checkout via `GET /v1/checkout/sessions/:id` et l’endpoint `POST /api/wave/webhook` restent disponibles pour les commandes qui possèdent déjà une session API. `WAVE_API_KEY`, `WAVE_REQUEST_SIGNING_SECRET` et `WAVE_WEBHOOK_SECRET` ne sont pas nécessaires pour la redirection vers le lien marchand.
 
 Les redirections Wave exigent HTTPS, y compris pour un test depuis un téléphone. Pour les essais locaux, utilisez une URL de prévisualisation HTTPS ou un tunnel HTTPS approuvé.
