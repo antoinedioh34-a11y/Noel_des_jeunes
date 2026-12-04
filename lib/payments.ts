@@ -52,8 +52,6 @@ async function finalizeOrder(
   });
 
   const recipients = JSON.parse(order.recipientsJson) as Recipient[];
-  const event = await tx.eventSettings.findUnique({ where: { id: "event" } });
-  const year = event?.eventDate.getUTCFullYear() ?? new Date().getUTCFullYear();
   for (const recipient of recipients) {
     const counter = await tx.counter.upsert({
       where: { id: "ticket-number" },
@@ -61,7 +59,7 @@ async function finalizeOrder(
       update: { value: { increment: 1 } },
     });
     const ticketId = randomUUID();
-    const number = `NDJ-${year}-${String(counter.value).padStart(6, "0")}`;
+    const number = `NDJ-${String(counter.value).padStart(6, "0")}`;
     const qrToken = signedTicketQrToken(number);
     await tx.ticket.create({
       data: {

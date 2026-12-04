@@ -38,7 +38,7 @@ export function signedTicketQrToken(ticketNumber: string): string {
 }
 
 export function ticketNumberFromSignedQrToken(value: string): string | null {
-  const match = /^NDJ1:(NDJ-\d{4}-\d{6,}):([A-Za-z0-9_-]{43})$/.exec(value);
+  const match = /^NDJ1:(NDJ-(?:\d{6,}|\d{4}-\d{6,})):([A-Za-z0-9_-]{43})$/.exec(value);
   if (!match) return null;
   const expected = createHmac("sha256", ticketSigningKey()).update(`ticket:${match[1]}`).digest();
   const actual = Buffer.from(match[2], "base64url");

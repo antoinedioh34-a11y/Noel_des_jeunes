@@ -95,7 +95,7 @@ export default function TicketControl({ name }: { name: string }) {
           </div>
           <div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-[.15em] text-slate-600"><span className="h-px flex-1 bg-white/10" />ou contrôle manuel<span className="h-px flex-1 bg-white/10" /></div>
           <form onSubmit={submitManual} className="flex gap-2">
-            <input className="field min-w-0" value={manual} onChange={(e) => setManual(e.target.value)} placeholder="NDJ-2026-000001" aria-label="Numéro du ticket" />
+            <input className="field min-w-0" value={manual} onChange={(e) => setManual(e.target.value)} placeholder="NDJ-000001" aria-label="Numéro du ticket" />
             <button disabled={busy || !manual.trim()} className="gold-button inline-flex shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-bold disabled:opacity-50"><Search size={16} /><span className="hidden sm:inline">Vérifier</span></button>
           </form>
           {busy && <div className="mt-5 flex items-center justify-center gap-2 text-xs text-slate-400"><LoaderCircle size={16} className="animate-spin" /> Vérification…</div>}

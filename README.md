@@ -17,7 +17,7 @@ Application de billetterie pour la Paroisse Saint Joseph Ouvrier de Sibassor (Ka
    npm install
    ```
 
-2. Créer une base PostgreSQL `noel_des_jeunes`, puis copier `.env.example` vers `.env` et renseigner `DATABASE_URL`, `AUTH_SECRET` et `TICKET_SIGNING_SECRET`. En local, `DATABASE_URL` est la valeur de repli. En production, le code utilise `STORAGE_DATABASE_URL` en priorité, puis `STORAGE_URL`, et enfin `DATABASE_URL`. `APP_URL` est conservée dans le modèle pour l’URL publique, mais n’est pas encore lue par le code actuel.
+2. Créer une base PostgreSQL `noel_des_jeunes`, puis copier `.env.example` vers `.env` et renseigner `DATABASE_URL`, `AUTH_SECRET` et `TICKET_SIGNING_SECRET`. En local, `DATABASE_URL` est la valeur de repli. En production, le code utilise `STORAGE_DATABASE_URL` en priorité, puis `STORAGE_URL`, et enfin `DATABASE_URL`. `APP_URL` peut indiquer l’URL HTTPS publique utilisée pour charger l’affiche des billets; sur Vercel, `VERCEL_URL` est utilisée automatiquement si `APP_URL` est absente.
 
    Générer les secrets d’application et de signature des billets aléatoirement (au moins 32 caractères). Ne pas les partager ni les committer.
 
@@ -71,7 +71,7 @@ Les redirections Wave exigent HTTPS, y compris pour un test depuis un téléphon
 | `STORAGE_DATABASE_URL` | Oui sur Vercel si fournie par Neon | URL de connexion Neon; prioritaire |
 | `STORAGE_URL` | Alternative sur Vercel | URL de connexion Neon; utilisée si `STORAGE_DATABASE_URL` est absente |
 | `DATABASE_URL` | Oui en local; repli | URL PostgreSQL Prisma utilisée si les deux variables `STORAGE_*` sont absentes |
-| `APP_URL` | Non actuellement | URL de base publique ; non lue par le code actuel |
+| `APP_URL` | Non sur Vercel | URL HTTPS publique pour charger l’affiche des billets ; Vercel utilise `VERCEL_URL` automatiquement si elle est absente |
 | `AUTH_SECRET` | Oui | Secret aléatoire (32 caractères minimum) pour les sessions et liens PNG signés |
 | `TICKET_SIGNING_SECRET` | Oui pour émettre des billets | Secret aléatoire (32 caractères minimum) pour signer les QR des billets |
 | `ADMIN_PASSWORD` | Pour l’accès admin sans e-mail | Mot de passe principal Vercel (12 caractères minimum) ; l’ADMIN doit déjà exister en base |
@@ -87,7 +87,7 @@ Au début de la création d’une commande, le serveur vérifie `AUTH_SECRET`, `
 
 - Une commande conserve le prix unitaire appliqué et les informations de chaque bénéficiaire avant la redirection vers Wave.
 - Les confirmations sont idempotentes ; la génération des billets et le paiement sont enregistrés dans une transaction PostgreSQL.
-- Chaque ticket a un numéro séquentiel unique `NDJ-AAAA-000001`. Les nouveaux PNG et PDF reprennent l’affiche et n’affichent que le numéro et le nom du bénéficiaire; ils sont générés à la demande, sans QR. Le contrôle se fait par saisie du numéro; les anciens QR restent scannables.
+- Chaque ticket a un numéro séquentiel unique `NDJ-000001`. Après validation du paiement, le client peut télécharger le PNG ou PDF depuis la page de commande; les tickets peuvent aussi être retrouvés depuis `/retrouver`. Les billets déjà émis au format `NDJ-AAAA-000001` restent valides. Les PNG et PDF reprennent l’affiche et affichent le numéro, le nom complet, le téléphone et la date d’achat; ils sont générés à la demande, sans QR. Le contrôle se fait par saisie du numéro; les anciens QR restent scannables.
 - Le lien PNG est signé, lié au billet et expire après 24 heures. Le client peut en générer un nouveau depuis la page de commande ou `/retrouver`; l’administration peut le copier depuis la billetterie.
 - Le PDF A6 est généré à la demande et protégé par une preuve d’accès de commande. Pour retrouver les billets, l’acheteur fournit la référence de commande et le numéro de téléphone.
 - Le scan et la recherche manuelle à l’entrée marquent atomiquement un ticket valide comme utilisé. Un second scan est rejeté.

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { renderTicketPng } from "@/lib/ticket-image";
+import { loadTicketPoster, renderTicketPng } from "@/lib/ticket-image";
 import { isTicketImageToken } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export async function GET(request: Request, context: { params: Promise<{ numero:
   const url = new URL(request.url);
   const token = url.searchParams.get("token") ?? "";
   const download = url.searchParams.get("download") === "1";
-  if (!/^NDJ-\d{4}-\d{6,}$/.test(numero) || token.length < 24 || token.length > 2048) {
+  if (!/^NDJ-(?:\d{6,}|\d{4}-\d{6,})$/.test(numero) || token.length < 24 || token.length > 2048) {
     return NextResponse.json({ error: "Lien de billet invalide." }, { status: 401 });
   }
 
@@ -30,7 +30,9 @@ export async function GET(request: Request, context: { params: Promise<{ numero:
     const image = await renderTicketPng({
       ticketNumber: ticket.number,
       beneficiaryName: `${ticket.firstName} ${ticket.lastName}`,
-    });
+      phone: ticket.phone,
+      purchasedAt: ticket.createdAt,
+    }, await loadTicketPoster(request.url));
     return new NextResponse(new Uint8Array(image), {
       headers: {
         "Content-Type": "image/png",
@@ -39,7 +41,7 @@ export async function GET(request: Request, context: { params: Promise<{ numero:
       },
     });
   } catch (error) {
-    console.error("Ticket PNG generation failed", { ticketNumber: numero, error });
-    return NextResponse.json({ error: "Le billet ne peut pas être généré actuellement." }, { status: 503 });
+    console.error("Erreur génération billet:", error);
+    return NextResponse.json({ error: "Le billet ne peut pas être généré actuellement." }, { status: 500 });
   }
 }

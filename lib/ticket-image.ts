@@ -1,21 +1,12 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import sharp from "sharp";
+import { ImageResponse } from "next/og";
+import { createElement as element } from "react";
 
 type TicketImageDetails = {
   ticketNumber: string;
   beneficiaryName: string;
+  phone: string;
+  purchasedAt: Date;
 };
-
-function escapeXml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&apos;",
-  })[character] ?? character);
-}
 
 function wrapText(value: string, maxLength: number): string[] {
   const words = value.trim().split(/\s+/).filter(Boolean);
@@ -41,45 +32,102 @@ function wrapText(value: string, maxLength: number): string[] {
   return lines.length ? lines : ["—"];
 }
 
-function textLines(lines: string[], x: number, y: number): string {
-  return lines.map((line, index) => (
-    `<text x="${x}" y="${y + index * 62}" fill="#FFFFFF" font-family="TicketNoto" font-size="54" font-weight="700">${escapeXml(line)}</text>`
-  )).join("");
+export async function loadTicketPoster(requestUrl: string): Promise<Buffer> {
+  const publicBase = process.env.APP_URL
+    ? new URL(process.env.APP_URL)
+    : process.env.VERCEL_URL
+      ? new URL(`https://${process.env.VERCEL_URL}`)
+      : new URL(requestUrl);
+  const response = await fetch(new URL("/image/ticket-poster.jpeg", publicBase), { cache: "force-cache" });
+  if (!response.ok) throw new Error(`Ticket poster request failed with status ${response.status}.`);
+  return Buffer.from(await response.arrayBuffer());
 }
 
-export async function renderTicketPng(details: TicketImageDetails): Promise<Buffer> {
+export async function renderTicketPng(details: TicketImageDetails, poster: Buffer): Promise<Buffer> {
   const nameLines = wrapText(details.beneficiaryName, 28);
   const panelTop = 1830;
-  const nameLabelY = panelTop + 82;
-  const nameY = nameLabelY + 76;
-  const numberLabelY = nameY + nameLines.length * 62 + 48;
-  const numberY = numberLabelY + 74;
-  const panelBottom = numberY + 50;
+  const nameLabelTop = panelTop + 54;
+  const nameTop = nameLabelTop + 56;
+  const numberLabelTop = nameTop + nameLines.length * 62 + 20;
+  const numberTop = numberLabelTop + 50;
+  const phoneLabelTop = numberTop + 62;
+  const phoneTop = phoneLabelTop + 42;
+  const purchaseDateLabelTop = phoneTop + 52;
+  const purchaseDateTop = purchaseDateLabelTop + 42;
+  const panelBottom = purchaseDateTop + 54;
   const height = panelBottom + 44;
-  const [poster, font] = await Promise.all([
-    readFile(join(process.cwd(), "public", "image", "WhatsApp Image 2026-12-02 at 21.22.29.jpeg")),
-    readFile(join(process.cwd(), "node_modules", "next", "dist", "compiled", "@vercel", "og", "noto-sans-v27-latin-regular.ttf")),
-  ]);
   const posterData = `data:image/jpeg;base64,${poster.toString("base64")}`;
-  const fontData = `data:font/ttf;base64,${font.toString("base64")}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="${height}" viewBox="0 0 1080 ${height}">
-    <style>
-      @font-face {
-        font-family: "TicketNoto";
-        src: url("${fontData}") format("truetype");
-        font-weight: 400;
-        font-style: normal;
-      }
-    </style>
-    <rect width="1080" height="${height}" fill="#06152D"/>
-    <image href="${posterData}" x="0" y="0" width="1080" height="1920" preserveAspectRatio="xMidYMid slice"/>
-    <rect x="24" y="24" width="1032" height="${height - 48}" rx="40" fill="none" stroke="#D9B45B" stroke-opacity=".8" stroke-width="4"/>
-    <rect x="42" y="${panelTop}" width="996" height="${panelBottom - panelTop}" rx="36" fill="#06152D" fill-opacity=".98" stroke="#D9B45B" stroke-width="4"/>
-    <rect x="82" y="${panelTop + 24}" width="916" height="8" rx="4" fill="#D9B45B"/>
-    <text x="92" y="${nameLabelY}" fill="#D9B45B" font-family="TicketNoto" font-size="28" font-weight="700" letter-spacing="4">BÉNÉFICIAIRE</text>
-    ${textLines(nameLines, 92, nameY)}
-    <text x="92" y="${numberLabelY}" fill="#D9B45B" font-family="TicketNoto" font-size="28" font-weight="700" letter-spacing="4">NUMÉRO DU BILLET</text>
-    <text x="92" y="${numberY}" fill="#F0D384" font-family="TicketNoto" font-size="58" font-weight="700" letter-spacing="2">${escapeXml(details.ticketNumber)}</text>
-  </svg>`;
-  return sharp(Buffer.from(svg)).png().toBuffer();
+  const labelStyle = {
+    position: "absolute",
+    left: 92,
+    color: "#D9B45B",
+    fontSize: 26,
+    fontWeight: 700,
+    letterSpacing: 4,
+  } as const;
+  const valueStyle = {
+    position: "absolute",
+    left: 92,
+    color: "#FFFFFF",
+    fontSize: 46,
+    fontWeight: 700,
+    lineHeight: "62px",
+  } as const;
+  const children = [
+    element("img", {
+      key: "poster",
+      src: posterData,
+      width: 1080,
+      height: 1920,
+      style: { position: "absolute", top: 0, left: 0, width: 1080, height: 1920, objectFit: "cover" },
+    }),
+    element("div", {
+      key: "frame",
+      style: { position: "absolute", inset: 24, border: "4px solid rgba(217,180,91,.8)", borderRadius: 40 },
+    }),
+    element("div", {
+      key: "panel",
+      style: {
+        position: "absolute",
+        top: panelTop,
+        left: 42,
+        width: 996,
+        height: panelBottom - panelTop,
+        border: "4px solid #D9B45B",
+        borderRadius: 36,
+        backgroundColor: "#06152D",
+      },
+    }),
+    element("div", {
+      key: "stripe",
+      style: { position: "absolute", top: panelTop + 24, left: 82, width: 916, height: 8, borderRadius: 4, backgroundColor: "#D9B45B" },
+    }),
+    element("div", { key: "name-label", style: { ...labelStyle, top: nameLabelTop } }, "BÉNÉFICIAIRE"),
+    ...nameLines.map((line, index) => element("div", {
+      key: `name-${index}`,
+      style: { ...valueStyle, top: nameTop + index * 62 },
+    }, line)),
+    element("div", { key: "number-label", style: { ...labelStyle, top: numberLabelTop } }, "NUMÉRO DU BILLET"),
+    element("div", {
+      key: "number",
+      style: { ...valueStyle, top: numberTop, color: "#F0D384", fontSize: 52, letterSpacing: 2 },
+    }, details.ticketNumber),
+    element("div", { key: "phone-label", style: { ...labelStyle, top: phoneLabelTop } }, "TÉLÉPHONE"),
+    element("div", {
+      key: "phone",
+      style: { ...valueStyle, top: phoneTop, fontSize: 38 },
+    }, details.phone),
+    element("div", { key: "purchase-date-label", style: { ...labelStyle, top: purchaseDateLabelTop } }, "DATE D’ACHAT"),
+    element("div", {
+      key: "purchase-date",
+      style: { ...valueStyle, top: purchaseDateTop, fontSize: 38 },
+    }, details.purchasedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Dakar", day: "numeric", month: "long", year: "numeric" })),
+  ];
+  const image = new ImageResponse(
+    element("div", {
+      style: { position: "relative", display: "flex", width: 1080, height, overflow: "hidden", backgroundColor: "#06152D", fontFamily: "sans-serif" },
+    }, ...children),
+    { width: 1080, height },
+  );
+  return Buffer.from(await image.arrayBuffer());
 }
