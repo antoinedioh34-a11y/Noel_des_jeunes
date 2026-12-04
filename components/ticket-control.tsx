@@ -82,7 +82,7 @@ export default function TicketControl({ name }: { name: string }) {
           <div className="text-center">
             <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#d9b45b]">Entrée · 26 décembre</p>
             <h1 className="serif mt-2 text-3xl font-bold text-white">Contrôle des tickets</h1>
-            <p className="mt-2 text-xs text-slate-400">Scannez le QR code ou saisissez le numéro du billet.</p>
+            <p className="mt-2 text-xs text-slate-400">Saisissez le numéro du billet. Les anciens billets avec QR restent scannables.</p>
           </div>
           <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#020b19]">
             <div id="qr-reader" className="min-h-[270px] w-full" />

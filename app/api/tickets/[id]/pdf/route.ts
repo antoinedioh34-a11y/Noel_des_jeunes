@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import PDFDocument from "pdfkit";
-import QRCode from "qrcode";
+import { join } from "node:path";
 import { PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { isOrderDownloadToken, legacyTicketQrToken, safeEqual, sha256, signedTicketQrToken } from "@/lib/security";
+import { isOrderDownloadToken, safeEqual, sha256 } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -16,7 +16,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   const ticket = await prisma.ticket.findUnique({
     where: { id },
-    include: { ticketType: true, order: { include: { user: true } } },
+    include: { order: true },
   });
   const directAccess = ticket ? safeEqual(ticket.order.accessTokenHash, sha256(access)) : false;
   const lookupAccess = ticket && !directAccess ? await isOrderDownloadToken(access, ticket.orderId) : false;
@@ -24,26 +24,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return NextResponse.json({ error: "Billet introuvable ou paiement non confirmé." }, { status: 404 });
   }
 
-  let qrToken = legacyTicketQrToken(ticket.id);
-  if (!safeEqual(ticket.qrTokenHash, sha256(qrToken))) {
-    try {
-      qrToken = signedTicketQrToken(ticket.number);
-    } catch (error) {
-      console.error("Ticket QR signing is unavailable", { ticketNumber: ticket.number, error });
-      return NextResponse.json({ error: "Le billet ne peut pas être généré actuellement." }, { status: 503 });
-    }
-    if (!safeEqual(ticket.qrTokenHash, sha256(qrToken))) {
-      return NextResponse.json({ error: "Le billet ne peut pas être validé." }, { status: 409 });
-    }
-  }
-  const qrData = await QRCode.toDataURL(qrToken, { errorCorrectionLevel: "H", margin: 1, width: 280 });
-  const qrBuffer = Buffer.from(qrData.split(",")[1], "base64");
-  const event = await prisma.eventSettings.findUnique({ where: { id: "event" } });
-  const eventDate = event?.eventDate ?? new Date("2026-12-26T20:00:00.000Z");
-  const dateLabel = eventDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Dakar" });
-  const timeLabel = eventDate.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Dakar" });
-  const location = event?.location ?? "Paroisse Saint Joseph Ouvrier de Sibassor";
-  const doc = new PDFDocument({ size: [298, 420], margin: 24, info: { Title: `Ticket ${ticket.number}`, Author: "Noël des jeunes - Sibassor" } });
+  const doc = new PDFDocument({ size: [298, 680], margin: 0, info: { Title: `Ticket ${ticket.number}`, Author: "Noël des jeunes - Sibassor" } });
   const chunks: Buffer[] = [];
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
   const completed = new Promise<Buffer>((resolve, reject) => {
@@ -51,28 +32,14 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     doc.on("error", reject);
   });
 
-  doc.rect(0, 0, 298, 420).fill("#061b3a");
-  doc.rect(0, 0, 298, 8).fill("#d9b45b");
-  doc.circle(149, 56, 38).fill("#ffffff");
-  const logo = `${process.cwd()}/public/image/WhatsApp Image 2026-12-03 at 09.56.35.jpeg`;
-  doc.image(logo, 115, 22, { fit: [68, 68] });
-  doc.fillColor("#f0d384").font("Helvetica-Bold").fontSize(9).text("PAROISSE SAINT JOSEPH OUVRIER", 24, 104, { width: 250, align: "center" });
-  doc.fillColor("#ffffff").font("Times-Bold").fontSize(20).text("NOËL DES JEUNES", 24, 125, { width: 250, align: "center" });
-  doc.fillColor("#c6d1df").font("Helvetica").fontSize(9).text(`${dateLabel.toLocaleUpperCase("fr-FR")} · À PARTIR DE ${timeLabel}`, 24, 153, { width: 250, align: "center" });
-  doc.fillColor("#c6d1df").font("Helvetica").fontSize(7).text(location, 24, 167, { width: 250, align: "center", height: 12, ellipsis: true });
-  doc.moveTo(40, 183).lineTo(258, 183).lineWidth(.7).strokeColor("#d9b45b").stroke();
-  doc.fillColor("#92a3bb").font("Helvetica").fontSize(8).text("BÉNÉFICIAIRE", 34, 200);
-  doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(16).text(`${ticket.firstName} ${ticket.lastName}`, 34, 213, { width: 225 });
-  doc.fillColor("#92a3bb").font("Helvetica").fontSize(8).text("TÉLÉPHONE", 34, 245);
-  doc.fillColor("#ffffff").font("Helvetica").fontSize(11).text(ticket.phone, 34, 258);
-  doc.fillColor("#92a3bb").font("Helvetica").fontSize(8).text("CATÉGORIE", 34, 283);
-  doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(11).text(ticket.ticketType.name, 34, 296);
-  doc.fillColor("#92a3bb").font("Helvetica").fontSize(8).text("PRIX PAYÉ", 34, 321);
-  doc.fillColor("#f0d384").font("Helvetica-Bold").fontSize(11).text(`${ticket.price.toLocaleString("fr-FR")} FCFA`, 34, 334);
-  doc.image(qrBuffer, 184, 237, { fit: [82, 82] });
-  doc.fillColor("#ffffff").font("Courier-Bold").fontSize(8).text(ticket.number, 24, 365, { width: 250, align: "center" });
-  doc.roundedRect(82, 384, 134, 20, 10).lineWidth(.8).strokeColor("#d9b45b").stroke();
-  doc.fillColor("#f0d384").font("Helvetica-Bold").fontSize(8).text("TICKET OFFICIEL", 82, 390, { width: 134, align: "center" });
+  doc.rect(0, 0, 298, 680).fill("#061b3a");
+  const poster = join(process.cwd(), "public", "image", "WhatsApp Image 2026-12-02 at 21.22.29.jpeg");
+  doc.image(poster, 0, 0, { width: 298, height: 530 });
+  doc.roundedRect(12, 540, 274, 126, 12).fillAndStroke("#061b3a", "#d9b45b");
+  doc.fillColor("#d9b45b").font("Helvetica-Bold").fontSize(8).text("BÉNÉFICIAIRE", 26, 553, { width: 246 });
+  doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(14).text(`${ticket.firstName} ${ticket.lastName}`, 26, 568, { width: 246, height: 36, ellipsis: true });
+  doc.fillColor("#d9b45b").font("Helvetica-Bold").fontSize(8).text("NUMÉRO DU BILLET", 26, 611, { width: 246 });
+  doc.fillColor("#f0d384").font("Helvetica-Bold").fontSize(14).text(ticket.number, 26, 626, { width: 246 });
   doc.end();
 
   const buffer = await completed;

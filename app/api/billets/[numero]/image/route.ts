@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { renderTicketPng } from "@/lib/ticket-image";
-import { isTicketImageToken, signedTicketQrToken } from "@/lib/security";
+import { isTicketImageToken } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -16,7 +16,7 @@ export async function GET(request: Request, context: { params: Promise<{ numero:
   try {
     const ticket = await prisma.ticket.findUnique({
       where: { number: numero },
-      include: { order: { include: { user: true } } },
+      include: { order: true },
     });
     if (!ticket || ticket.order.status !== PaymentStatus.PAID) {
       return NextResponse.json({ error: "Billet introuvable ou paiement non confirmé." }, { status: 404 });
@@ -28,10 +28,6 @@ export async function GET(request: Request, context: { params: Promise<{ numero:
     const image = await renderTicketPng({
       ticketNumber: ticket.number,
       beneficiaryName: `${ticket.firstName} ${ticket.lastName}`,
-      buyerName: `${ticket.order.user.firstName} ${ticket.order.user.lastName}`,
-      buyerPhone: ticket.order.user.phone,
-      purchaseDate: ticket.order.createdAt,
-      qrToken: signedTicketQrToken(ticket.number),
     });
     return new NextResponse(new Uint8Array(image), {
       headers: {

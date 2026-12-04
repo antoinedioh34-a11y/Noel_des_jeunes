@@ -11,10 +11,6 @@ import {
 type TicketType = { id: string; name: string; price: number; active?: boolean };
 type EventInfo = { title: string; description: string; eventDate: string; location: string; contactPhone: string };
 type Person = { firstName: string; lastName: string; phone: string };
-const fallbackTypes: TicketType[] = [
-  { id: "prevente", name: "Prévente", price: 1000 },
-  { id: "entree", name: "Entrée", price: 1500 },
-];
 const money = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
 
 function Countdown({ eventDate }: { eventDate: string }) {
@@ -60,7 +56,7 @@ function Snow() {
 
 export default function Home() {
   const reduce = useReducedMotion();
-  const [ticketTypes, setTicketTypes] = useState<TicketType[]>(fallbackTypes);
+  const [ticketTypes, setTicketTypes] = useState<TicketType[]>([]);
   const [configNotice, setConfigNotice] = useState("");
   const [eventInfo, setEventInfo] = useState<EventInfo>({
     title: "Noël des jeunes",
@@ -86,11 +82,15 @@ export default function Home() {
       .then(async (response) => {
         if (!response.ok) throw new Error("Les tarifs en direct sont indisponibles.");
         const data = await response.json() as { ticketTypes: TicketType[] };
-        if (!data.ticketTypes.length) throw new Error("Aucune catégorie de ticket n’est actuellement ouverte.");
         setTicketTypes(data.ticketTypes);
-        setSelectedType(data.ticketTypes[0].id);
+        setSelectedType(data.ticketTypes[0]?.id ?? "");
+        if (data.ticketTypes.length === 0) setConfigNotice("Aucune catégorie de ticket n’est actuellement ouverte.");
       })
-      .catch(() => setConfigNotice("Tarifs de l’affiche affichés. Les catégories en vigueur seront confirmées par le serveur avant tout paiement."));
+      .catch(() => {
+        setTicketTypes([]);
+        setSelectedType("");
+        setConfigNotice("Impossible de charger les catégories de tickets. Réessayez plus tard.");
+      });
   }, []);
   useEffect(() => {
     fetch("/api/event")
@@ -107,8 +107,12 @@ export default function Home() {
   const locationShort = eventInfo.location;
 
   function openPurchase(typeId?: string) {
-    const type = typeId ?? ticketTypes[0]?.id;
-    setSelectedType(type);
+    const type = ticketTypes.find((ticketType) => ticketType.id === typeId) ?? ticketTypes[0];
+    if (!type) {
+      setConfigNotice("Aucune catégorie de ticket n’est actuellement disponible.");
+      return;
+    }
+    setSelectedType(type.id);
     setError("");
     setModal(true);
   }
