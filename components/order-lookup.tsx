@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Download, Search } from "lucide-react";
 
-type FoundTicket = { number: string; firstName: string; lastName: string; type: string; price: number; imageUrl: string; pdfUrl: string };
+type FoundTicket = { number: string; firstName: string; lastName: string; type: string; price: number; imageUrl: string; imageDownloadUrl: string; pdfUrl: string };
 const money = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
 
 export default function OrderLookup() {
@@ -49,7 +49,7 @@ export default function OrderLookup() {
           <Image src={ticket.imageUrl} alt={`Billet ${ticket.number}`} width={120} height={300} unoptimized className="h-auto w-20 rounded-lg" />
           <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-white">{ticket.firstName} {ticket.lastName}</p><p className="mt-1 text-[10px] text-slate-400">{ticket.number} · {ticket.type} · {money(ticket.price)} FCFA</p></div>
           <div className="flex flex-wrap gap-2">
-            <a href={ticket.imageUrl} download={`${ticket.number}.png`} className="gold-button inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 text-[10px] font-bold"><Download size={13} /> Image</a>
+            <a href={ticket.imageDownloadUrl} className="gold-button inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 text-[10px] font-bold"><Download size={13} /> Image</a>
             <a href={ticket.pdfUrl} className="outline-button inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 text-[10px] font-bold"><Download size={13} /> PDF</a>
           </div>
         </article>)}</div>}

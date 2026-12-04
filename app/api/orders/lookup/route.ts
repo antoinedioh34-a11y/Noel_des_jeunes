@@ -28,10 +28,12 @@ export async function POST(request: Request) {
     const access = await createOrderDownloadToken(order.id);
     const tickets = await Promise.all(order.tickets.map(async (ticket) => {
       const imageToken = await createTicketImageToken(order.id, ticket.id);
+      const imagePath = `/api/billets/${encodeURIComponent(ticket.number)}/image?token=${encodeURIComponent(imageToken)}`;
       return {
         number: ticket.number, firstName: ticket.firstName, lastName: ticket.lastName,
         type: ticket.ticketType.name, price: ticket.price,
-        imageUrl: `/api/billets/${encodeURIComponent(ticket.number)}/image?token=${encodeURIComponent(imageToken)}`,
+        imageUrl: imagePath,
+        imageDownloadUrl: `${imagePath}&download=1`,
         pdfUrl: `/api/tickets/${encodeURIComponent(ticket.id)}/pdf?reference=${encodeURIComponent(order.reference)}&access=${encodeURIComponent(access)}`,
       };
     }));

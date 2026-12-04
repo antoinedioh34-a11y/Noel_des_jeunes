@@ -15,7 +15,7 @@ type OrderInfo = {
   eventDate: string;
   contactPhone: string;
   buyer: { firstName: string; lastName: string };
-  tickets: { id: string; number: string; firstName: string; lastName: string; type: string; price: number; imageUrl: string; pdfUrl: string }[];
+  tickets: { id: string; number: string; firstName: string; lastName: string; type: string; price: number; imageUrl: string; imageDownloadUrl: string; pdfUrl: string }[];
 };
 const money = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
 
@@ -80,7 +80,7 @@ export default function OrderStatus() {
                 <p className="font-semibold text-white">{ticket.firstName} {ticket.lastName}</p>
                 <p className="mt-1 text-xs text-slate-400">{ticket.number} · {ticket.type} · {money(ticket.price)} FCFA</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={ticket.imageUrl} download={`${ticket.number}.png`} className="gold-button inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold"><Download size={14} /> Télécharger le billet (image)</a>
+                  <a href={ticket.imageDownloadUrl} className="gold-button inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold"><Download size={14} /> Télécharger le billet (image)</a>
                   <a href={ticket.pdfUrl} className="outline-button inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold"><Download size={14} /> PDF</a>
                   <button onClick={() => share(ticket)} className="outline-button inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold"><Share2 size={14} /> WhatsApp</button>
                 </div>

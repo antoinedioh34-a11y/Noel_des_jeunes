@@ -8,7 +8,9 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request, context: { params: Promise<{ numero: string }> }) {
   const { numero } = await context.params;
-  const token = new URL(request.url).searchParams.get("token") ?? "";
+  const url = new URL(request.url);
+  const token = url.searchParams.get("token") ?? "";
+  const download = url.searchParams.get("download") === "1";
   if (!/^NDJ-\d{4}-\d{6,}$/.test(numero) || token.length < 24 || token.length > 2048) {
     return NextResponse.json({ error: "Lien de billet invalide." }, { status: 401 });
   }
@@ -32,7 +34,7 @@ export async function GET(request: Request, context: { params: Promise<{ numero:
     return new NextResponse(new Uint8Array(image), {
       headers: {
         "Content-Type": "image/png",
-        "Content-Disposition": `inline; filename="${ticket.number}.png"`,
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${ticket.number}.png"`,
         "Cache-Control": "private, no-store",
       },
     });

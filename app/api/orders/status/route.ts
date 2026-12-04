@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     const event = await prisma.eventSettings.findUnique({ where: { id: "event" } });
     const tickets = await Promise.all(current.tickets.map(async (ticket) => {
       const imageToken = await createTicketImageToken(current.id, ticket.id);
+      const imagePath = `/api/billets/${encodeURIComponent(ticket.number)}/image?token=${encodeURIComponent(imageToken)}`;
       return {
         id: ticket.id,
         number: ticket.number,
@@ -37,7 +38,8 @@ export async function GET(request: Request) {
         lastName: ticket.lastName,
         type: ticket.ticketType.name,
         price: ticket.price,
-        imageUrl: `/api/billets/${encodeURIComponent(ticket.number)}/image?token=${encodeURIComponent(imageToken)}`,
+        imageUrl: imagePath,
+        imageDownloadUrl: `${imagePath}&download=1`,
         pdfUrl: `/api/tickets/${encodeURIComponent(ticket.id)}/pdf?reference=${encodeURIComponent(reference)}&access=${encodeURIComponent(access)}`,
       };
     }));
