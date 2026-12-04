@@ -87,7 +87,7 @@ Au début de la création d’une commande, le serveur vérifie `AUTH_SECRET`, `
 
 - Une commande conserve le prix unitaire appliqué et les informations de chaque bénéficiaire avant la redirection vers Wave.
 - Les confirmations sont idempotentes ; la génération des billets et le paiement sont enregistrés dans une transaction PostgreSQL.
-- Chaque ticket a un numéro séquentiel `NDJ-AAAA-000001` et un QR HMAC signé par `TICKET_SIGNING_SECRET`. Le PNG du billet, généré à la demande, contient une miniature de l’affiche, le numéro du billet, le nom du client et celui du bénéficiaire.
+- Chaque ticket a un numéro séquentiel unique `NDJ-AAAA-000001`. Les nouveaux PNG et PDF reprennent l’affiche et n’affichent que le numéro et le nom du bénéficiaire; ils sont générés à la demande, sans QR. Le contrôle se fait par saisie du numéro; les anciens QR restent scannables.
 - Le lien PNG est signé, lié au billet et expire après 24 heures. Le client peut en générer un nouveau depuis la page de commande ou `/retrouver`; l’administration peut le copier depuis la billetterie.
 - Le PDF A6 est généré à la demande et protégé par une preuve d’accès de commande. Pour retrouver les billets, l’acheteur fournit la référence de commande et le numéro de téléphone.
 - Le scan et la recherche manuelle à l’entrée marquent atomiquement un ticket valide comme utilisé. Un second scan est rejeté.
